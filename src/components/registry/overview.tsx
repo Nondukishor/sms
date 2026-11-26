@@ -3,15 +3,36 @@ import {
   ArrowRight,
   BookOpen,
   CircleAlert,
+  CircleCheck,
   GraduationCap,
   Users,
 } from "lucide-react";
 import { database } from "@/lib/db";
-import { feeSummary } from "@/lib/registry/fees";
-import { dateLabel, money, statuses } from "@/lib/registry/rules";
-import { ActionLink, Badge, Empty, Panel, Table } from "./ui";
+import { pageSlice, pageWindow, type SearchParams } from "@/lib/pagination";
+import { feeSummary, dateLabel, money, statuses } from "@/lib/registry/rules";
+import { cn } from "@/lib/utils";
+import { statusTones } from "./students";
+import {
+  ActionLink,
+  Badge,
+  Empty,
+  Identity,
+  Panel,
+  Table,
+  TableCell,
+  TableRow,
+  textLink,
+} from "./ui";
 
-export async function Overview() {
+const toneStyles = {
+  brand: "bg-lime text-lime-ink",
+  blue: "bg-info/10 text-info",
+  green: "bg-success/10 text-success",
+  amber: "bg-warning/12 text-warning",
+  red: "bg-destructive/10 text-destructive",
+} as const;
+
+export async function Overview({ query = {} }: { query?: SearchParams }) {
   const db = database();
   const [total, programmes, assessments, fees, students] = await Promise.all([
     db.student.count(),
@@ -34,109 +55,136 @@ export async function Overview() {
     const summary = feeSummary(fee);
     return summary.overdue ? [{ fee, balance: summary.balance }] : [];
   });
+  // Overdue is derived from payments, so the full list is loaded for the count.
+  const overduePages = pageWindow(query, overdue.length);
   const stats = [
     {
       label: "Total students",
       value: total,
       icon: Users,
-      tone: "violet",
-      href: "/?tab=students",
+      tone: "brand" as const,
+      href: "/students",
     },
     {
       label: "Programmes",
       value: programmes,
       icon: GraduationCap,
-      tone: "blue",
-      href: "/?tab=students",
+      tone: "blue" as const,
+      href: "/students",
     },
     {
       label: "Open assessments",
       value: assessments,
       icon: BookOpen,
-      tone: "green",
-      href: "/?tab=assessments",
+      tone: "green" as const,
+      href: "/assessments",
     },
     {
       label: "Overdue accounts",
       value: overdue.length,
       icon: CircleAlert,
-      tone: "amber",
+      tone: overdue.length ? ("red" as const) : ("green" as const),
       href: "#overdue",
     },
   ];
   return (
-    <div className="section-stack">
-      <section className="overview-banner">
-        <div>
-          <h2>Registry at a glance</h2>
-          <p>
-            Manage enrolment, fees, assessments, and results in one workspace.
-          </p>
-        </div>
-        <ActionLink href="/?tab=students&new=1">
-          Enrol a student <ArrowRight size={16} />
-        </ActionLink>
-      </section>
-      <section className="stats-grid" aria-label="Registry totals">
+    <>
+      <section
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        aria-label="Registry totals"
+      >
         {stats.map(({ label, value, icon: Icon, tone, href }) => (
-          <Link key={label} href={href} prefetch={false} className="stat-card">
-            <span className={"stat-icon stat-" + tone}>
-              <Icon size={19} aria-hidden="true" />
+          <Link
+            key={label}
+            href={href}
+            prefetch={false}
+            className="group flex flex-col items-start gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 outline-none transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-foreground/5 hover:ring-foreground/20 active:translate-y-0 focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex-row sm:items-center"
+          >
+            <span
+              className={cn(
+                "grid size-10 shrink-0 place-items-center rounded-lg [&_svg]:size-5",
+                toneStyles[tone],
+              )}
+            >
+              <Icon aria-hidden="true" />
             </span>
-            <span>
-              <span className="stat-label">{label}</span>
-              <strong>{value}</strong>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-xs font-medium text-muted-foreground">
+                {label}
+              </span>
+              <span className="text-3xl font-medium tracking-tight tabular-nums">
+                {value}
+              </span>
             </span>
+            <ArrowRight
+              aria-hidden="true"
+              className="ml-auto hidden size-4 text-muted-foreground opacity-0 transition group-hover:opacity-100 sm:block"
+            />
           </Link>
         ))}
       </section>
-      <div id="overdue">
-        <Panel
-          title="Overdue fees"
-          action={
-            <ActionLink href="/?tab=fees" secondary>
-              Open fee register <ArrowRight size={15} />
-            </ActionLink>
-          }
-        >
-          {overdue.length ? (
-            <Table
-              label="Overdue fees"
-              columns={["Student", "Due date", "Outstanding", "Status", ""]}
-            >
-              {overdue.map(({ fee, balance }) => (
-                <tr key={fee.studentId}>
-                  <td>
-                    <strong>{fee.student.fullName}</strong>
-                    <small>{fee.student.code}</small>
-                  </td>
-                  <td>{dateLabel(fee.dueDate)}</td>
-                  <td>{money.format(balance.toNumber())}</td>
-                  <td>
-                    <Badge tone="red">Overdue</Badge>
-                  </td>
-                  <td>
-                    <Link
-                      href={"/?tab=fees&student=" + fee.studentId}
-                      prefetch={false}
-                      className="text-link"
-                    >
-                      View fee record
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </Table>
-          ) : (
-            <Empty>No overdue balances.</Empty>
-          )}
-        </Panel>
-      </div>
+      <Panel
+        id="overdue"
+        title="Overdue fees"
+        description="Balances past their due date."
+        action={
+          <ActionLink href="/fees" secondary>
+            Open fee register
+            <ArrowRight data-icon="inline-end" aria-hidden="true" />
+          </ActionLink>
+        }
+      >
+        {overdue.length ? (
+          <Table
+            label="Overdue fees"
+            pagination={overduePages}
+            columns={[
+              "Student",
+              "Due date",
+              { label: "Outstanding", numeric: true },
+              "Status",
+              "",
+            ]}
+          >
+            {pageSlice(overdue, overduePages).map(({ fee, balance }) => (
+              <TableRow key={fee.studentId}>
+                <TableCell>
+                  <Identity
+                    primary={fee.student.fullName}
+                    secondary={fee.student.code}
+                  />
+                </TableCell>
+                <TableCell>{dateLabel(fee.dueDate)}</TableCell>
+                <TableCell className="text-right font-medium tabular-nums">
+                  {money.format(balance.toNumber())}
+                </TableCell>
+                <TableCell>
+                  <Badge tone="red">Overdue</Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <Link
+                    href={"/fees/" + fee.studentId}
+                    prefetch={false}
+                    className={textLink}
+                  >
+                    View fee record
+                  </Link>
+                </TableCell>
+              </TableRow>
+            ))}
+          </Table>
+        ) : (
+          <Empty icon={CircleCheck}>
+            No overdue balances. Every account is up to date.
+          </Empty>
+        )}
+      </Panel>
       <Panel
         title="Recent enrolments"
         action={
-          <ActionLink href="/?tab=students" secondary>
-            Student directory <ArrowRight size={15} />
+          <ActionLink href="/students" secondary>
+            Student directory
+            <ArrowRight data-icon="inline-end" aria-hidden="true" />
           </ActionLink>
         }
       >
@@ -146,32 +194,32 @@ export async function Overview() {
             columns={["Student", "Student ID", "Programme", "Status"]}
           >
             {students.map((student) => (
-              <tr key={student.id}>
-                <td>
+              <TableRow key={student.id}>
+                <TableCell>
                   <Link
-                    href={"/?tab=students&student=" + student.id}
+                    href={"/students/" + student.id}
                     prefetch={false}
-                    className="text-link"
+                    className={textLink}
                   >
                     {student.fullName}
                   </Link>
-                </td>
-                <td className="record-code">{student.code}</td>
-                <td>{student.programme.name}</td>
-                <td>
-                  <Badge
-                    tone={student.status === "ENROLLED" ? "green" : "neutral"}
-                  >
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {student.code}
+                </TableCell>
+                <TableCell>{student.programme.name}</TableCell>
+                <TableCell>
+                  <Badge tone={statusTones[student.status]}>
                     {statuses[student.status]}
                   </Badge>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
           </Table>
         ) : (
           <Empty>No students have been enrolled yet.</Empty>
         )}
       </Panel>
-    </div>
+    </>
   );
 }

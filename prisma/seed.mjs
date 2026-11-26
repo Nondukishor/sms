@@ -1,5 +1,6 @@
 import "dotenv/config";
 import pg from "pg";
+import { hashPassword } from "../src/lib/auth/password.mjs";
 import { day, studentCode } from "../src/lib/registry/rules.ts";
 
 const connectionString = process.env.DATABASE_URL;
@@ -11,6 +12,12 @@ await db.connect();
 const now = new Date();
 const dateOffset = (days) => new Date(+now + days * 86400000);
 const academicYear = String(now.getUTCFullYear());
+const demoStudentEmail = "demo-student-2f3cac@example.test";
+const demoAccounts = [
+  ["demo-admin-2f3cac@example.test", "Demo!XNHnaBioN1Gi", "ADMIN"],
+  ["demo-staff-2f3cac@example.test", "Demo!ncst0QdY8vo1", "STAFF"],
+  [demoStudentEmail, "Demo!AR5TbtATbuQJ", "STUDENT"],
+];
 
 try {
   await db.query("BEGIN");
@@ -41,6 +48,7 @@ try {
     ["Farah Islam", "Computer Science", "DEFERRED", 18, 0, false],
     ["Imran Karim", "Business Administration", "WITHDRAWN", null, 0, false],
     ["Nadia Sultana", "Computer Science", "COMPLETED", -20, 48000, true],
+    ["Demo Student", "Computer Science", "ENROLLED", null, 0, true],
   ];
 
   const assessmentSeeds = [
@@ -68,7 +76,10 @@ try {
     index,
     [name, programmeName, status, dueOffset, payment, published],
   ] of sample.entries()) {
-    const email = name.toLowerCase().replaceAll(" ", ".") + "@example.test";
+    const email =
+      name === "Demo Student"
+        ? demoStudentEmail
+        : name.toLowerCase().replaceAll(" ", ".") + "@example.test";
     const existing = await db.query(
       'SELECT id FROM "Student" WHERE email = $1',
       [email],
@@ -110,15 +121,40 @@ try {
     if (index !== 3) {
       await db.query(
         'INSERT INTO "Grade" ("studentId", "assessmentId", score) VALUES ($1, $2, $3)',
-        [id, assessments[2], [74, 64, 40, 0, 86][index]],
+        [id, assessments[2], [74, 64, 40, 0, 86, 78][index]],
       );
     }
     studentsCreated++;
   }
 
+  const {
+    rows: [{ id: demoStudentId }],
+  } = await db.query('SELECT id FROM "Student" WHERE email = $1', [
+    demoStudentEmail,
+  ]);
+  let accountsCreated = 0;
+  for (const [email, password, role] of demoAccounts) {
+    const existing = await db.query(
+      'SELECT id FROM "Account" WHERE email = $1',
+      [email],
+    );
+    if (existing.rowCount) continue;
+    const result = await db.query(
+      `INSERT INTO "Account" (email, "passwordHash", role, "studentId", "approvedAt")
+       VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING`,
+      [
+        email,
+        await hashPassword(password),
+        role,
+        role === "STUDENT" ? demoStudentId : null,
+      ],
+    );
+    accountsCreated += result.rowCount;
+  }
+
   await db.query("COMMIT");
   console.log(
-    `Demo seed ready. Created ${programmes.rowCount} programmes and ${studentsCreated} students.`,
+    `Demo seed ready. Created ${programmes.rowCount} programmes, ${studentsCreated} students, and ${accountsCreated} accounts.`,
   );
 } catch (error) {
   await db.query("ROLLBACK");

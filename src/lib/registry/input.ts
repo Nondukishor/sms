@@ -1,9 +1,9 @@
 export class InputError extends Error {
-  constructor(
-    message: string,
-    readonly status = 400,
-  ) {
+  readonly status: number;
+
+  constructor(message: string, status = 400) {
     super(message);
+    this.status = status;
   }
 }
 
@@ -66,4 +66,9 @@ export function deadlineField(form: FormData) {
     "Enter a valid UTC deadline.",
   );
   return date;
+}
+
+/** A single search-param value; repeated or missing params are ignored. */
+export function queryValue(input: string | string[] | undefined) {
+  return typeof input === "string" ? input : undefined;
 }

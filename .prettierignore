@@ -4,3 +4,4 @@ src/generated
 package-lock.json
 next-env.d.ts
 .agents/skills
+.taste-skill

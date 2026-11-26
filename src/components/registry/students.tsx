@@ -1,6 +1,17 @@
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  Link2,
+  Pencil,
+  Plus,
+  Search,
+  SearchX,
+  UserCheck,
+} from "lucide-react";
 import { database } from "@/lib/db";
+import { pageWindow, type SearchParams } from "@/lib/pagination";
+import { createdInvitationLink } from "@/lib/auth/invitation";
 import { parseId } from "@/lib/registry/input";
 import { dateLabel, day, statuses } from "@/lib/registry/rules";
 import {
@@ -9,10 +20,26 @@ import {
   Empty,
   Field,
   Form,
+  Identity,
+  Input,
+  Muted,
+  NativeSelect,
+  NativeSelectOption,
   Panel,
+  PanelBody,
   Submit,
   Table,
+  TableCell,
+  TableRow,
+  textLink,
 } from "./ui";
+
+export const statusTones = {
+  ENROLLED: "green",
+  DEFERRED: "amber",
+  WITHDRAWN: "red",
+  COMPLETED: "blue",
+} as const;
 
 export async function Students({
   id,
@@ -20,12 +47,14 @@ export async function Students({
   search,
   programme,
   status,
+  query = {},
 }: {
   id?: number;
   create: boolean;
   search: string;
   programme?: string;
   status?: string;
+  query?: SearchParams;
 }) {
   const db = database();
   const statusFilter =
@@ -33,31 +62,46 @@ export async function Students({
       ? (status as keyof typeof statuses)
       : undefined;
   const programmeId = parseId(programme);
-  const [programmes, students, student] = await Promise.all([
+  const where = {
+    programmeId,
+    status: statusFilter,
+    OR: search
+      ? [
+          { fullName: { contains: search, mode: "insensitive" as const } },
+          { code: { contains: search, mode: "insensitive" as const } },
+        ]
+      : undefined,
+  };
+  const [programmes, student] = await Promise.all([
     db.programme.findMany({ orderBy: { name: "asc" } }),
-    db.student.findMany({
-      where: {
-        programmeId,
-        status: statusFilter,
-        OR: search
-          ? [
-              { fullName: { contains: search, mode: "insensitive" } },
-              { code: { contains: search, mode: "insensitive" } },
-            ]
-          : undefined,
-      },
-      include: { programme: true },
-      orderBy: { fullName: "asc" },
-    }),
-    id ? db.student.findUnique({ where: { id } }) : null,
+    id
+      ? db.student.findUnique({
+          where: { id },
+          include: {
+            account: { select: { email: true } },
+            invitation: { select: { expiresAt: true } },
+          },
+        })
+      : null,
   ]);
+
+  if (id && !student) notFound();
+  const createdLink = student && (await createdInvitationLink(student.id));
+  const invitationOpen =
+    student?.invitation && student.invitation.expiresAt > new Date();
 
   if (create || student)
     return (
       <Panel
         title={create ? "Enrol a student" : "Edit student"}
+        description={
+          create
+            ? "All fields are required. The student ID is generated on save."
+            : student?.code
+        }
         action={
-          <ActionLink href="/?tab=students" secondary>
+          <ActionLink href="/students" secondary>
+            <ArrowLeft data-icon="inline-start" aria-hidden="true" />
             Back to students
           </ActionLink>
         }
@@ -67,13 +111,16 @@ export async function Students({
             Load the demo seed to add programmes before enrolling students.
           </Empty>
         ) : (
-          <Form action={create ? "enrol" : "edit"} className="record-form">
+          <Form
+            action={create ? "enrol" : "edit"}
+            className="flex flex-col items-start gap-5 px-4 pb-5"
+          >
             {student && !create && (
               <input type="hidden" name="studentId" value={student.id} />
             )}
-            <div className="form-grid">
+            <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Field label="Full name">
-                <input
+                <Input
                   name="fullName"
                   defaultValue={student?.fullName}
                   maxLength={100}
@@ -82,7 +129,7 @@ export async function Students({
                 />
               </Field>
               <Field label="Email address">
-                <input
+                <Input
                   name="email"
                   type="email"
                   defaultValue={student?.email}
@@ -92,7 +139,7 @@ export async function Students({
                 />
               </Field>
               <Field label="Date of birth">
-                <input
+                <Input
                   name="birthDate"
                   type="date"
                   defaultValue={student ? day(student.birthDate) : undefined}
@@ -101,23 +148,24 @@ export async function Students({
                 />
               </Field>
               <Field label="Programme">
-                <select
+                <NativeSelect
+                  className="w-full"
                   name="programmeId"
                   defaultValue={student?.programmeId ?? ""}
                   required
                 >
-                  <option value="" disabled>
+                  <NativeSelectOption value="" disabled>
                     Choose a programme
-                  </option>
+                  </NativeSelectOption>
                   {programmes.map((item) => (
-                    <option key={item.id} value={item.id}>
+                    <NativeSelectOption key={item.id} value={item.id}>
                       {item.name}
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               </Field>
               <Field label="Academic year">
-                <input
+                <Input
                   name="academicYear"
                   placeholder="2026/2027"
                   defaultValue={student?.academicYear}
@@ -126,38 +174,103 @@ export async function Students({
                 />
               </Field>
               <Field label="Enrolment status">
-                <select
+                <NativeSelect
+                  className="w-full"
                   name="status"
                   defaultValue={student?.status ?? "ENROLLED"}
                 >
                   {Object.entries(statuses).map(([key, label]) => (
-                    <option key={key} value={key}>
+                    <NativeSelectOption key={key} value={key}>
                       {label}
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               </Field>
             </div>
             <Submit>{create ? "Enrol student" : "Save changes"}</Submit>
           </Form>
         )}
+        {student &&
+          !create &&
+          (student.account ? (
+            <PanelBody className="border-t pt-4">
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <UserCheck aria-hidden="true" className="size-4 text-success" />
+                Account active · Sign-in email {student.account.email}
+              </p>
+            </PanelBody>
+          ) : (
+            <form
+              method="post"
+              action="/api/auth/invite"
+              className="flex flex-col items-start gap-4 border-t p-4"
+            >
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                <Link2 aria-hidden="true" className="size-4" />
+                Student account access
+              </h3>
+              {createdLink ? (
+                <Field
+                  label="Sign-up link"
+                  hint="Shown once. It works once and expires in 7 days."
+                  className="w-full"
+                >
+                  <Input value={createdLink} readOnly className="font-mono" />
+                </Field>
+              ) : (
+                <Muted>
+                  {invitationOpen
+                    ? `A sign-up link is open until ${dateLabel(student.invitation!.expiresAt)}. Creating a new one cancels it.`
+                    : "No account yet."}{" "}
+                  Verify the student’s identity, then give them a sign-up link
+                  for {student.email}.
+                </Muted>
+              )}
+              <input type="hidden" name="studentId" value={student.id} />
+              <Submit variant="outline">
+                {createdLink || invitationOpen
+                  ? "Replace sign-up link"
+                  : "Create sign-up link"}
+              </Submit>
+            </form>
+          ))}
       </Panel>
     );
+
+  const pages = pageWindow(query, await db.student.count({ where }));
+  const students = await db.student.findMany({
+    where,
+    include: { programme: true },
+    orderBy: [{ fullName: "asc" }, { id: "asc" }],
+    skip: pages.skip,
+    take: pages.take,
+  });
 
   return (
     <Panel
       title="Student directory"
+      description={pages.total === 1 ? "1 student" : pages.total + " students"}
       action={
-        <ActionLink href="/?tab=students&new=1">
-          <Plus size={16} /> Enrol student
+        <ActionLink href="/students/new">
+          <Plus data-icon="inline-start" aria-hidden="true" />
+          Enrol student
         </ActionLink>
       }
     >
-      <form method="get" className="directory-filters">
-        <input type="hidden" name="tab" value="students" />
-        <div className="search-field">
-          <Search size={17} aria-hidden="true" />
-          <input
+      <form
+        method="get"
+        action="/students"
+        role="search"
+        className="flex flex-wrap items-center gap-2 px-4 pb-4"
+      >
+        <div className="relative min-w-56 flex-[2_1_14rem]">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            className="pl-8"
             aria-label="Search students by name or ID"
             name="q"
             placeholder="Search by name or student ID"
@@ -165,36 +278,43 @@ export async function Students({
             maxLength={100}
           />
         </div>
-        <select
+        <NativeSelect
           name="programme"
           aria-label="Filter by programme"
           defaultValue={programmeId ?? ""}
+          className="flex-[1_1_10rem]"
         >
-          <option value="">All programmes</option>
+          <NativeSelectOption value="">All programmes</NativeSelectOption>
           {programmes.map((item) => (
-            <option key={item.id} value={item.id}>
+            <NativeSelectOption key={item.id} value={item.id}>
               {item.name}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
           name="status"
           aria-label="Filter by status"
           defaultValue={statusFilter ?? ""}
+          className="flex-[1_1_9rem]"
         >
-          <option value="">All statuses</option>
+          <NativeSelectOption value="">All statuses</NativeSelectOption>
           {Object.entries(statuses).map(([key, label]) => (
-            <option key={key} value={key}>
+            <NativeSelectOption key={key} value={key}>
               {label}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <Submit variant="outline">Filter</Submit>
+        </NativeSelect>
+        <Submit variant="secondary">Apply filters</Submit>
+        {(search || programmeId || statusFilter) && (
+          <Link href="/students" prefetch={false} className={textLink}>
+            Clear
+          </Link>
+        )}
       </form>
-      {id && <p className="empty-state">Student record unavailable.</p>}
       {students.length ? (
         <Table
           label="Student directory"
+          pagination={pages}
           columns={[
             "Student",
             "Student ID",
@@ -205,44 +325,40 @@ export async function Students({
           ]}
         >
           {students.map((item) => (
-            <tr key={item.id}>
-              <td>
-                <strong>{item.fullName}</strong>
-                <small>{item.email}</small>
-              </td>
-              <td className="record-code">{item.code}</td>
-              <td>{item.programme.name}</td>
-              <td>{item.academicYear}</td>
-              <td>
-                <Badge
-                  tone={
-                    item.status === "ENROLLED"
-                      ? "green"
-                      : item.status === "DEFERRED"
-                        ? "amber"
-                        : item.status === "WITHDRAWN"
-                          ? "red"
-                          : "blue"
-                  }
-                >
+            <TableRow key={item.id}>
+              <TableCell>
+                <Identity primary={item.fullName} secondary={item.email} />
+              </TableCell>
+              <TableCell className="font-mono text-xs text-muted-foreground">
+                {item.code}
+              </TableCell>
+              <TableCell>{item.programme.name}</TableCell>
+              <TableCell className="tabular-nums">
+                {item.academicYear}
+              </TableCell>
+              <TableCell>
+                <Badge tone={statusTones[item.status]}>
                   {statuses[item.status]}
                 </Badge>
-              </td>
-              <td>
+              </TableCell>
+              <TableCell className="text-right">
                 <Link
-                  className="text-link"
+                  className={textLink}
                   aria-label={"Edit " + item.fullName}
-                  href={"/?tab=students&student=" + item.id}
+                  href={"/students/" + item.id}
                   prefetch={false}
                 >
+                  <Pencil aria-hidden="true" />
                   Edit
                 </Link>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
         </Table>
       ) : (
-        <Empty>
+        <Empty
+          icon={search || programmeId || statusFilter ? SearchX : undefined}
+        >
           {search || programmeId || statusFilter
             ? "No students match these filters."
             : "No students have been enrolled yet."}
@@ -264,14 +380,23 @@ export function StudentIdentity({
   };
 }) {
   return (
-    <div className="identity-strip">
-      <strong>{student.fullName}</strong>
-      <span>
-        {student.code} · {student.programme.name}
-      </span>
-      <span>
-        Born {dateLabel(student.birthDate)} · {statuses[student.status]}
-      </span>
-    </div>
+    <dl className="grid gap-4 border-t p-4 sm:grid-cols-2 lg:grid-cols-4">
+      {[
+        ["Student ID", student.code],
+        ["Programme", student.programme.name],
+        ["Date of birth", dateLabel(student.birthDate)],
+        [
+          "Status",
+          <Badge key="status" tone={statusTones[student.status]}>
+            {statuses[student.status]}
+          </Badge>,
+        ],
+      ].map(([label, value]) => (
+        <div key={label as string} className="flex flex-col gap-1">
+          <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+          <dd className="text-sm font-medium">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

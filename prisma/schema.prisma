@@ -22,19 +22,21 @@ enum EnrolmentStatus {
 }
 
 model Student {
-  id           Int             @id @default(autoincrement())
-  code         String          @unique
+  id           Int                @id @default(autoincrement())
+  code         String             @unique
   fullName     String
-  email        String          @unique
-  birthDate    DateTime        @db.Date
+  email        String             @unique
+  birthDate    DateTime           @db.Date
   programmeId  Int
-  programme    Programme       @relation(fields: [programmeId], references: [id])
+  programme    Programme          @relation(fields: [programmeId], references: [id])
   academicYear String
-  status       EnrolmentStatus @default(ENROLLED)
+  status       EnrolmentStatus    @default(ENROLLED)
   publishedAt  DateTime?
   fee          Fee?
   submissions  Submission[]
   grades       Grade[]
+  account      Account?
+  invitation   StudentInvitation?
 
   @@index([programmeId, status])
 }
@@ -92,4 +94,40 @@ model Grade {
 
   @@id([studentId, assessmentId])
   @@index([assessmentId])
+}
+
+enum AccountRole {
+  ADMIN
+  STAFF
+  STUDENT
+}
+
+model Account {
+  id             Int         @id @default(autoincrement())
+  email          String      @unique
+  passwordHash   String
+  displayName    String?     @db.VarChar(100)
+  phone          String?     @db.VarChar(30)
+  profilePicture Bytes?
+  approvedAt     DateTime?   @db.Timestamptz(3)
+  role           AccountRole
+  studentId      Int?        @unique
+  student        Student?    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  sessions       Session[]
+}
+
+model Session {
+  tokenHash String   @id
+  accountId Int
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([accountId, expiresAt])
+}
+
+model StudentInvitation {
+  studentId Int      @id
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  tokenHash String
+  expiresAt DateTime @db.Timestamptz(3)
 }

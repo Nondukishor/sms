@@ -1,15 +1,31 @@
 import Link from "next/link";
-import { LockKeyhole } from "lucide-react";
+import { notFound } from "next/navigation";
+import { ClipboardList, LockKeyhole } from "lucide-react";
 import { database } from "@/lib/db";
+import { pageSlice, pageWindow, type SearchParams } from "@/lib/pagination";
 import { classification, deadlineLabel } from "@/lib/registry/rules";
-import { Badge, Empty, Field, Form, Panel, Submit, Table } from "./ui";
+import {
+  Badge,
+  Empty,
+  Form,
+  Identity,
+  Input,
+  Panel,
+  Submit,
+  Table,
+  TableCell,
+  TableRow,
+  textLink,
+} from "./ui";
 
 export async function Results({
   id,
   studentView = false,
+  query = {},
 }: {
   id?: number;
   studentView?: boolean;
+  query?: SearchParams;
 }) {
   const db = database();
 
@@ -24,48 +40,77 @@ export async function Results({
         },
       },
     });
+    const grades = student?.grades ?? [];
+    const gradePages = pageWindow(query, grades.length);
     return (
-      <Panel title="Your marksheet">
+      <Panel
+        title="Your marksheet"
+        description={
+          student?.publishedAt
+            ? "Published " + deadlineLabel(student.publishedAt)
+            : undefined
+        }
+      >
         {student?.publishedAt ? (
           <>
-            <p className="panel-note">
-              Published {deadlineLabel(student.publishedAt)}
-            </p>
             <Table
               label="Published marksheet"
-              columns={["Assessment", "Module", "Grade", "Classification"]}
+              pagination={gradePages}
+              columns={[
+                "Assessment",
+                "Module",
+                { label: "Grade", numeric: true },
+                "Classification",
+              ]}
             >
-              {student.grades.map(({ score: storedScore, assessment }) => {
-                const score = storedScore.toNumber();
-                return (
-                  <tr key={assessment.id}>
-                    <td>
-                      <strong>{assessment.title}</strong>
-                    </td>
-                    <td>{assessment.module}</td>
-                    <td>{score} / 100</td>
-                    <td>
-                      <Badge tone={score >= 40 ? "green" : "red"}>
-                        {classification(score)}
-                      </Badge>
-                    </td>
-                  </tr>
-                );
-              })}
+              {pageSlice(grades, gradePages).map(
+                ({ score: storedScore, assessment }) => {
+                  const score = storedScore.toNumber();
+                  return (
+                    <TableRow key={assessment.id}>
+                      <TableCell className="font-medium">
+                        {assessment.title}
+                      </TableCell>
+                      <TableCell>{assessment.module}</TableCell>
+                      <TableCell className="text-right font-medium tabular-nums">
+                        {score}
+                        <span className="text-muted-foreground"> / 100</span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge tone={score >= 40 ? "green" : "red"}>
+                          {classification(score)}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  );
+                },
+              )}
             </Table>
           </>
         ) : (
-          <Empty>
-            <LockKeyhole size={18} /> Your marksheet has not been published.
+          <Empty icon={LockKeyhole}>
+            Your marksheet has not been published yet.
           </Empty>
         )}
       </Panel>
     );
   }
 
-  const [students, assessments, selected] = await Promise.all([
+  const [total, assessmentTotal, selected] = await Promise.all([
+    db.student.count(),
+    id ? db.assessment.count() : 0,
+    id
+      ? db.student.findUnique({ where: { id }, include: { grades: true } })
+      : null,
+  ]);
+  if (id && !selected) notFound();
+  const pages = pageWindow(query, total);
+  const gradePages = pageWindow(query, assessmentTotal, "grades");
+  const [students, assessments] = await Promise.all([
     db.student.findMany({
-      orderBy: { fullName: "asc" },
+      orderBy: [{ fullName: "asc" }, { id: "asc" }],
+      skip: pages.skip,
+      take: pages.take,
       select: {
         id: true,
         fullName: true,
@@ -74,10 +119,13 @@ export async function Results({
         _count: { select: { grades: true } },
       },
     }),
-    id ? db.assessment.findMany({ orderBy: { title: "asc" } }) : [],
     id
-      ? db.student.findUnique({ where: { id }, include: { grades: true } })
-      : null,
+      ? db.assessment.findMany({
+          orderBy: [{ title: "asc" }, { id: "asc" }],
+          skip: gradePages.skip,
+          take: gradePages.take,
+        })
+      : [],
   ]);
   const grades = new Map(
     selected?.grades.map((grade) => [
@@ -87,10 +135,17 @@ export async function Results({
   );
 
   return (
-    <div className="section-stack">
+    <>
       {selected && (
         <Panel
           title={selected.fullName + " · marksheet"}
+          description={
+            selected.publishedAt
+              ? "Published " +
+                deadlineLabel(selected.publishedAt) +
+                " · Withhold before editing grades."
+              : "Withheld · Grades are visible to staff only."
+          }
           action={
             <Form action={selected.publishedAt ? "withhold" : "publish"}>
               <input type="hidden" name="studentId" value={selected.id} />
@@ -104,36 +159,28 @@ export async function Results({
             </Form>
           }
         >
-          <p className="panel-note">
-            {selected.publishedAt
-              ? "Published " +
-                deadlineLabel(selected.publishedAt) +
-                " · Withhold before editing grades."
-              : "Withheld · Grades are visible to staff only."}
-          </p>
           {assessments.length ? (
             <Table
               label="Grades by assessment"
+              pagination={gradePages}
               columns={["Assessment", "Module", "Classification", "Grade"]}
             >
               {assessments.map((item) => {
                 const score = grades.get(item.id);
                 return (
-                  <tr key={item.id}>
-                    <td>
-                      <strong>{item.title}</strong>
-                    </td>
-                    <td>{item.module}</td>
-                    <td>
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.title}</TableCell>
+                    <TableCell>{item.module}</TableCell>
+                    <TableCell>
                       {score === undefined ? (
-                        "Ungraded"
+                        <Badge>Ungraded</Badge>
                       ) : (
                         <Badge tone={score >= 40 ? "green" : "red"}>
                           {classification(score)}
                         </Badge>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {selected.publishedAt ? (
                         score === undefined ? (
                           "—"
@@ -141,7 +188,10 @@ export async function Results({
                           score + " / 100"
                         )
                       ) : (
-                        <Form action="grade" className="grade-form">
+                        <Form
+                          action="grade"
+                          className="flex items-center gap-2"
+                        >
                           <input
                             type="hidden"
                             name="studentId"
@@ -152,30 +202,33 @@ export async function Results({
                             name="assessmentId"
                             value={item.id}
                           />
-                          <Field label="Score">
-                            <input
-                              aria-label={"Score for " + item.title}
-                              name="score"
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="0.01"
-                              defaultValue={score}
-                              required
-                            />
-                          </Field>
+                          <Input
+                            aria-label={"Score for " + item.title}
+                            name="score"
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            max="100"
+                            step="0.01"
+                            placeholder="0–100"
+                            defaultValue={score}
+                            className="w-24 tabular-nums"
+                            required
+                          />
                           <Submit small variant="outline">
                             Save grade
                           </Submit>
                         </Form>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
             </Table>
           ) : (
-            <Empty>Create an assessment before entering grades.</Empty>
+            <Empty icon={ClipboardList}>
+              Create an assessment before entering grades.
+            </Empty>
           )}
         </Panel>
       )}
@@ -183,36 +236,47 @@ export async function Results({
         {students.length ? (
           <Table
             label="Marksheet register"
-            columns={["Student", "Grades entered", "Visibility", ""]}
+            pagination={pages}
+            columns={[
+              "Student",
+              { label: "Grades entered", numeric: true },
+              "Visibility",
+              "",
+            ]}
           >
             {students.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <strong>{item.fullName}</strong>
-                  <small>{item.code}</small>
-                </td>
-                <td>{item._count.grades}</td>
-                <td>
+              <TableRow
+                key={item.id}
+                aria-current={item.id === id ? "true" : undefined}
+                className="aria-[current]:bg-accent/60"
+              >
+                <TableCell>
+                  <Identity primary={item.fullName} secondary={item.code} />
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {item._count.grades}
+                </TableCell>
+                <TableCell>
                   <Badge tone={item.publishedAt ? "green" : "neutral"}>
                     {item.publishedAt ? "Published" : "Withheld"}
                   </Badge>
-                </td>
-                <td>
+                </TableCell>
+                <TableCell className="text-right">
                   <Link
-                    href={"/?tab=results&student=" + item.id}
+                    href={"/results/" + item.id}
                     prefetch={false}
-                    className="text-link"
+                    className={textLink}
                   >
                     Open marksheet
                   </Link>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
           </Table>
         ) : (
           <Empty>Enrol a student to start a marksheet.</Empty>
         )}
       </Panel>
-    </div>
+    </>
   );
 }

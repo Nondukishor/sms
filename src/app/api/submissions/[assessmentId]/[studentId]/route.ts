@@ -1,5 +1,6 @@
+import { canManageRegistry } from "@/lib/auth/access";
 import { database } from "@/lib/db";
-import { demoView } from "@/lib/registry/demo";
+import { currentAccount } from "@/lib/auth/session";
 import { parseId } from "@/lib/registry/input";
 
 export async function GET(
@@ -9,11 +10,12 @@ export async function GET(
   const params = await context.params;
   const studentId = parseId(params.studentId);
   const assessmentId = parseId(params.assessmentId);
-  const view = await demoView();
+  const account = await currentAccount();
   if (
     !studentId ||
     !assessmentId ||
-    (!view.staff && view.studentId !== studentId)
+    !account ||
+    (!canManageRegistry(account) && account.studentId !== studentId)
   )
     return new Response(null, { status: 404 });
   const file = await database().submission.findUnique({

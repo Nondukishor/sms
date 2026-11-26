@@ -1,0 +1,3 @@
+ALTER TYPE "AccountRole" ADD VALUE 'ADMIN';
+ALTER TABLE "Account" ADD COLUMN "approvedAt" TIMESTAMPTZ(3);
+UPDATE "Account" SET "approvedAt" = CURRENT_TIMESTAMP WHERE "role" = 'STAFF';

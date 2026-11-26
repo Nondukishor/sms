@@ -1,3 +1,5 @@
+import { Decimal } from "@prisma/client/runtime/client";
+
 export const statuses = {
   ENROLLED: "Enrolled",
   DEFERRED: "Deferred",
@@ -42,4 +44,20 @@ export function submissionState(
 ) {
   if (closedAt) return "Closed";
   return now >= deadline ? "Late window" : "Open";
+}
+
+export function feeSummary(
+  fee: {
+    amount: Decimal;
+    dueDate: Date;
+    payments: { amount: Decimal }[];
+  },
+  today = day(),
+) {
+  const paid = fee.payments.reduce(
+    (sum, payment) => sum.plus(payment.amount),
+    new Decimal(0),
+  );
+  const balance = fee.amount.minus(paid);
+  return { paid, balance, overdue: balance.gt(0) && day(fee.dueDate) < today };
 }

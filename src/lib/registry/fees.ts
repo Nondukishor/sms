@@ -1,23 +1,7 @@
 import { database } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { dateField, field, requireInput } from "./input";
-import { day } from "./rules";
-
-export function feeSummary(
-  fee: {
-    amount: Prisma.Decimal;
-    dueDate: Date;
-    payments: { amount: Prisma.Decimal }[];
-  },
-  today = day(),
-) {
-  const paid = fee.payments.reduce(
-    (sum, payment) => sum.plus(payment.amount),
-    new Prisma.Decimal(0),
-  );
-  const balance = fee.amount.minus(paid);
-  return { paid, balance, overdue: balance.gt(0) && day(fee.dueDate) < today };
-}
+import { day, feeSummary } from "./rules";
 
 export async function assignFee(studentId: number, form: FormData) {
   const dueDate = dateField(form, "dueDate", "Due date");
