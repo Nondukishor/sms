@@ -9,8 +9,8 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Student Registry",
-  description: "Student management system for the Registry team",
+  title: "SMS · Student Management System",
+  description: "Student Management System for the Registry team",
 };
 
 export const viewport: Viewport = {

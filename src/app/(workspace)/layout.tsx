@@ -33,10 +33,10 @@ function Brand({ compact = false }: { compact?: boolean }) {
         )}
       >
         <span className="truncate font-semibold tracking-tight text-sidebar-accent-foreground">
-          Student Registry
+          SMS
         </span>
         <span className="truncate text-xs text-sidebar-foreground">
-          Academic administration
+          Student Management System
         </span>
       </span>
     </Link>
