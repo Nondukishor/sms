@@ -1,8 +1,7 @@
-import { UserRound } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge, Field, Input, Panel, Submit } from "@/components/registry/ui";
-import { roleLabels } from "@/lib/auth/validation.mjs";
+import { roleLabels } from "@/lib/auth/validation";
 import { database } from "@/lib/db";
+import { AvatarPicker } from "./avatar-picker";
 import type { AccountRole } from "@/generated/prisma/client";
 
 export async function AccountProfile({
@@ -34,26 +33,7 @@ export async function AccountProfile({
         encType="multipart/form-data"
         className="flex flex-col items-start gap-6 border-t p-4 pb-5"
       >
-        <div className="flex flex-wrap items-center gap-5">
-          <Avatar className="size-24">
-            {hasPicture > 0 && (
-              <AvatarImage src="/api/profile" alt="Your profile picture" />
-            )}
-            <AvatarFallback className="bg-accent text-accent-foreground">
-              <UserRound aria-hidden="true" className="size-9" />
-            </AvatarFallback>
-          </Avatar>
-          <Field
-            label="Profile picture"
-            hint="JPEG, PNG, or WebP. Maximum 2 MB."
-          >
-            <Input
-              type="file"
-              name="picture"
-              accept="image/jpeg,image/png,image/webp"
-            />
-          </Field>
-        </div>
+        <AvatarPicker hasPicture={hasPicture > 0} />
         <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Display name">
             <Input
@@ -78,7 +58,7 @@ export async function AccountProfile({
               type="email"
               value={account.email}
               readOnly
-              className="bg-muted/60 text-muted-foreground"
+              className="bg-muted text-muted-foreground"
             />
           </Field>
         </div>
