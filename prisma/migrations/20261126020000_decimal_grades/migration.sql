@@ -1,0 +1,1 @@
+ALTER TABLE "Grade" ALTER COLUMN "score" TYPE DECIMAL(5, 2);

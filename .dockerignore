@@ -1,0 +1,7 @@
+.git
+.next
+node_modules
+src/generated
+.env*
+.agents
+.codex
