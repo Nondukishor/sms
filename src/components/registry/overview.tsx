@@ -25,11 +25,11 @@ import {
 } from "./ui";
 
 const toneStyles = {
-  brand: "bg-lime text-lime-ink",
-  blue: "bg-info/10 text-info",
-  green: "bg-success/10 text-success",
-  amber: "bg-warning/12 text-warning",
-  red: "bg-destructive/10 text-destructive",
+  brand: "bg-primary text-primary-foreground",
+  blue: "bg-info text-info-foreground",
+  green: "bg-success text-success-foreground",
+  amber: "bg-warning text-warning-foreground",
+  red: "bg-destructive text-destructive-foreground",
 } as const;
 
 export async function Overview({ query = {} }: { query?: SearchParams }) {
@@ -98,11 +98,11 @@ export async function Overview({ query = {} }: { query?: SearchParams }) {
             key={label}
             href={href}
             prefetch={false}
-            className="group flex flex-col items-start gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 outline-none transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-foreground/5 hover:ring-foreground/20 active:translate-y-0 focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex-row sm:items-center"
+            className="group flex flex-col items-start gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-elevation-1 outline-none transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:shadow-elevation-4 active:translate-y-0 active:shadow-elevation-1 focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex-row sm:items-center"
           >
             <span
               className={cn(
-                "grid size-10 shrink-0 place-items-center rounded-lg [&_svg]:size-5",
+                "grid size-11 shrink-0 place-items-center rounded-xl [&_svg]:size-5",
                 toneStyles[tone],
               )}
             >

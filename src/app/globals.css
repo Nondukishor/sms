@@ -5,11 +5,18 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-google-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono:
-    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --color-lime: var(--lime);
-  --color-lime-ink: var(--lime-ink);
+    var(--font-google-sans-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Soft, diffuse elevation: warm-tinted and low contrast. */
+  --shadow-elevation-1:
+    0 1px 2px rgb(28 25 23 / 0.04), 0 4px 16px -4px rgb(28 25 23 / 0.06);
+  --shadow-elevation-2:
+    0 1px 2px rgb(28 25 23 / 0.06), 0 6px 20px -6px rgb(28 25 23 / 0.1);
+  --shadow-elevation-4:
+    0 2px 4px rgb(28 25 23 / 0.04), 0 12px 32px -8px rgb(28 25 23 / 0.12);
+  --shadow-elevation-8:
+    0 4px 8px rgb(28 25 23 / 0.05), 0 24px 48px -12px rgb(28 25 23 / 0.16);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -28,9 +35,14 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--status-foreground);
+  --color-highlight: var(--highlight);
   --color-success: var(--success);
+  --color-success-foreground: var(--status-foreground);
   --color-warning: var(--warning);
+  --color-warning-foreground: var(--status-foreground);
   --color-info: var(--info);
+  --color-info-foreground: var(--status-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -55,87 +67,89 @@
 }
 
 /*
- * Registry palette, dealt by the design-taste skill (soot-pale-lime, Manrope +
- * JetBrains Mono, soft radius): near-black chrome with a lime accent around a
- * light, inverted content area whose primary action is near-black.
+ * Warm neutral palette: an off-white paper canvas, white cards with soft
+ * shadows, a near-black primary and Google Sans. Status colours are filled
+ * and carry readable text (4.5:1 or better against --status-foreground).
  */
 :root {
   color-scheme: light;
-  --background: #f4f4f2;
-  --foreground: #0f0f0f;
+  --background: #f7f5f1;
+  --foreground: #1c1917;
   --card: #ffffff;
-  --card-foreground: #0f0f0f;
+  --card-foreground: #1c1917;
   --popover: #ffffff;
-  --popover-foreground: #0f0f0f;
-  --primary: #0f0f0f;
-  --primary-foreground: #ffffff;
-  --secondary: #ececec;
-  --secondary-foreground: #0f0f0f;
-  --muted: #efefed;
-  --muted-foreground: #5f5f5f;
-  --accent: #eaf8c8;
-  --accent-foreground: #2c3a0c;
-  --lime: #dafa9c;
-  --lime-ink: #0f0f0f;
-  --destructive: oklch(0.53 0.2 25);
-  --success: oklch(0.5 0.12 150);
-  --warning: oklch(0.55 0.13 65);
-  --info: oklch(0.5 0.13 245);
-  --border: #e2e2df;
-  --input: #8f8f8f;
-  --ring: #4d6b12;
-  --chart-1: #0f0f0f;
-  --chart-2: oklch(0.5 0.13 245);
-  --chart-3: oklch(0.5 0.12 150);
-  --chart-4: oklch(0.55 0.13 65);
-  --chart-5: oklch(0.53 0.2 25);
-  --radius: 0.5rem;
-  --sidebar: #0f0f0f;
-  --sidebar-foreground: #a3a3a3;
-  --sidebar-primary: #dafa9c;
-  --sidebar-primary-foreground: #0f0f0f;
-  --sidebar-accent: #1f1f1f;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #262626;
-  --sidebar-ring: #dafa9c;
+  --popover-foreground: #1c1917;
+  --primary: #1c1917;
+  --primary-foreground: #fafaf9;
+  --secondary: #efebe5;
+  --secondary-foreground: #1c1917;
+  --muted: #f3f0eb;
+  --muted-foreground: #6b645d;
+  --accent: #f3f0eb;
+  --accent-foreground: #1c1917;
+  --highlight: #fbdacd;
+  --destructive: #b42318;
+  --success: #15803d;
+  --warning: #a15c07;
+  --info: #0369a1;
+  --status-foreground: #ffffff;
+  --border: #e9e5de;
+  --input: #9a9188;
+  --ring: #1c1917;
+  --chart-1: #1c1917;
+  --chart-2: #0369a1;
+  --chart-3: #15803d;
+  --chart-4: #a15c07;
+  --chart-5: #b42318;
+  --radius: 0.75rem;
+  --sidebar: #fbfaf8;
+  --sidebar-foreground: #6b645d;
+  --sidebar-primary: #1c1917;
+  --sidebar-primary-foreground: #fafaf9;
+  --sidebar-accent: #f0ece6;
+  --sidebar-accent-foreground: #1c1917;
+  --sidebar-border: #e9e5de;
+  --sidebar-ring: #1c1917;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0f0f0f;
-  --foreground: #ffffff;
-  --card: #1a1a1a;
-  --card-foreground: #ffffff;
-  --popover: #1a1a1a;
-  --popover-foreground: #ffffff;
-  --primary: #dafa9c;
-  --primary-foreground: #0f0f0f;
-  --secondary: #262626;
-  --secondary-foreground: #ffffff;
-  --muted: #222222;
-  --muted-foreground: #8f8f8f;
-  --accent: #2a3414;
-  --accent-foreground: #dafa9c;
-  --destructive: oklch(0.7 0.19 22);
-  --success: oklch(0.78 0.14 150);
-  --warning: oklch(0.82 0.13 75);
-  --info: oklch(0.76 0.11 245);
-  --border: #2a2a2a;
-  --input: #5f5f5f;
-  --ring: #dafa9c;
-  --chart-1: #dafa9c;
-  --chart-2: oklch(0.76 0.11 245);
-  --chart-3: oklch(0.78 0.14 150);
-  --chart-4: oklch(0.82 0.13 75);
-  --chart-5: oklch(0.7 0.19 22);
-  --sidebar: #0a0a0a;
-  --sidebar-foreground: #a3a3a3;
-  --sidebar-primary: #dafa9c;
-  --sidebar-primary-foreground: #0f0f0f;
-  --sidebar-accent: #1f1f1f;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #262626;
-  --sidebar-ring: #dafa9c;
+  --background: #161412;
+  --foreground: #f5f3ef;
+  --card: #1f1c1a;
+  --card-foreground: #f5f3ef;
+  --popover: #26231f;
+  --popover-foreground: #f5f3ef;
+  --primary: #f5f3ef;
+  --primary-foreground: #1c1917;
+  --secondary: #2b2724;
+  --secondary-foreground: #f5f3ef;
+  --muted: #26231f;
+  --muted-foreground: #aaa39a;
+  --accent: #2b2724;
+  --accent-foreground: #f5f3ef;
+  --highlight: #5c3426;
+  --destructive: #f97066;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --info: #38bdf8;
+  --status-foreground: #161412;
+  --border: #322e2a;
+  --input: #7d756c;
+  --ring: #f5f3ef;
+  --chart-1: #f5f3ef;
+  --chart-2: #38bdf8;
+  --chart-3: #4ade80;
+  --chart-4: #fbbf24;
+  --chart-5: #f97066;
+  --sidebar: #1a1816;
+  --sidebar-foreground: #aaa39a;
+  --sidebar-primary: #f5f3ef;
+  --sidebar-primary-foreground: #1c1917;
+  --sidebar-accent: #2b2724;
+  --sidebar-accent-foreground: #f5f3ef;
+  --sidebar-border: #322e2a;
+  --sidebar-ring: #f5f3ef;
 }
 
 @layer base {

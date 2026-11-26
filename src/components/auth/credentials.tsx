@@ -7,7 +7,7 @@ import {
   signupSchema,
   roleLabels,
   passwordHint,
-} from "@/lib/auth/validation.mjs";
+} from "@/lib/auth/validation";
 import Link from "next/link";
 import { CircleAlert, GraduationCap } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -48,10 +48,10 @@ export function Credentials({
   });
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background bg-[radial-gradient(ellipse_at_top,var(--accent),transparent_60%)] p-4">
+    <main className="grid min-h-dvh place-items-center bg-background p-4">
       <div className="flex w-full max-w-md flex-col items-center gap-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="grid size-12 place-items-center rounded-xl bg-sidebar text-sidebar-primary shadow-sm [&_svg]:size-6">
+          <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground [&_svg]:size-6">
             <GraduationCap aria-hidden="true" />
           </span>
           <span className="flex flex-col items-center gap-0.5 leading-tight">
@@ -62,7 +62,7 @@ export function Credentials({
           </span>
         </div>
         <Card
-          className="w-full shadow-lg shadow-primary/5 [--card-spacing:--spacing(6)]"
+          className="w-full shadow-elevation-4 [--card-spacing:--spacing(6)]"
           aria-labelledby="auth-heading"
           role="region"
         >

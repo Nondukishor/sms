@@ -201,7 +201,7 @@ export function Table({
           style={labels}
           className="responsive-table w-full caption-bottom text-sm [&_td]:py-3 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4"
         >
-          <TableHeader className="bg-muted/60">
+          <TableHeader className="bg-muted">
             <TableRow className="hover:bg-transparent">
               {columns.map((value, index) => {
                 const { label, numeric, hidden } = column(value);

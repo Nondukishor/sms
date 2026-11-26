@@ -97,7 +97,7 @@ export async function Fees({
                   ].map(([label, value, tone]) => (
                     <div
                       key={label}
-                      className="flex flex-col gap-1 rounded-lg bg-muted/70 p-3"
+                      className="flex flex-col gap-1 rounded-lg bg-muted p-3"
                     >
                       <dt className="text-xs font-medium text-muted-foreground">
                         {label}
@@ -223,7 +223,7 @@ export async function Fees({
                 <TableRow
                   key={student.id}
                   aria-current={student.id === id ? "true" : undefined}
-                  className="aria-[current]:bg-accent/60"
+                  className="aria-[current]:bg-accent"
                 >
                   <TableCell>
                     <Identity

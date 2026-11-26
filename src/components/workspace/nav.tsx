@@ -82,7 +82,7 @@ export function BottomNav({ items }: { items: Section[] }) {
   return (
     <nav
       aria-label="Registry navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-sidebar/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] text-sidebar-foreground backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 bg-sidebar px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] border-t border-sidebar-border text-sidebar-foreground md:hidden"
     >
       <ul className="mx-auto flex max-w-lg items-stretch gap-1">
         {visible.map((item) => {

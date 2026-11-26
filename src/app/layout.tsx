@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Manrope } from "next/font/google";
+import { Google_Sans, Google_Sans_Code } from "next/font/google";
 import "./globals.css";
 
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
-const mono = JetBrains_Mono({
+const sans = Google_Sans({
   subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
+  variable: "--font-google-sans",
+  // Next has no metrics for Google Sans to size a fallback font.
+  adjustFontFallback: false,
+});
+const mono = Google_Sans_Code({
+  subsets: ["latin"],
+  variable: "--font-google-sans-code",
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -14,14 +20,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f0f0f",
+  themeColor: "#f7f5f1",
   // Lets the mobile bottom navigation pad itself above the home indicator.
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={manrope.variable + " " + mono.variable}>
+    <html lang="en" className={sans.variable + " " + mono.variable}>
       <body>{children}</body>
     </html>
   );

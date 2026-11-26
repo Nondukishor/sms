@@ -116,7 +116,7 @@ export async function Assessments({
                       Due {deadlineLabel(item.deadline)}
                     </p>
                     {submission && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
                         <a
                           className={
                             textLink + " min-w-0 [overflow-wrap:anywhere]"
@@ -303,7 +303,7 @@ export async function Assessments({
                 <TableRow
                   key={item.id}
                   aria-current={item.id === assessmentId ? "true" : undefined}
-                  className="aria-[current]:bg-accent/60"
+                  className="aria-[current]:bg-accent"
                 >
                   <TableCell>
                     <Identity primary={item.title} secondary={item.module} />

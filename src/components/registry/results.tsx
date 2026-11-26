@@ -248,7 +248,7 @@ export async function Results({
               <TableRow
                 key={item.id}
                 aria-current={item.id === id ? "true" : undefined}
-                className="aria-[current]:bg-accent/60"
+                className="aria-[current]:bg-accent"
               >
                 <TableCell>
                   <Identity primary={item.fullName} secondary={item.code} />

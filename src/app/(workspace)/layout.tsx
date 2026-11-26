@@ -3,7 +3,7 @@ import { GraduationCap, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BottomNav, SidebarNav } from "@/components/workspace/nav";
 import { availableSections } from "@/components/workspace/sections";
-import { roleLabels } from "@/lib/auth/validation.mjs";
+import { roleLabels } from "@/lib/auth/validation";
 import { linkedStudent, workspaceAccount } from "@/lib/auth/workspace";
 import { database } from "@/lib/db";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
           !compact && "max-lg:sr-only",
         )}
       >
-        <span className="truncate font-semibold tracking-tight text-sidebar-accent-foreground">
+        <span className="w-fit truncate rounded-sm bg-highlight px-1 font-semibold tracking-tight text-sidebar-accent-foreground">
           SMS
         </span>
         <span className="truncate text-xs text-sidebar-foreground">
@@ -121,7 +121,7 @@ export default async function WorkspaceLayout({ children }: LayoutProps<"/">) {
 
       <div className="flex min-w-0 flex-col">
         {/* Phones: a compact header; navigation moves to the bottom bar. */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar/95 pr-1.5 pl-4 text-sidebar-foreground backdrop-blur md:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar/90 pr-1.5 pl-4 text-sidebar-foreground backdrop-blur md:hidden">
           <Brand compact />
           <div className="flex items-center">
             <Link
