@@ -5,7 +5,7 @@ import {
   prepareProfilePicture,
   profileFields,
   profilePictureLimit,
-} from "../src/lib/profile.mjs";
+} from "../src/lib/profile.ts";
 
 test("profile fields trim input, require a display name, and allow removing a phone number", () => {
   assert.deepEqual(

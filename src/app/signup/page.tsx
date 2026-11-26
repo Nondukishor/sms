@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Credentials } from "@/components/auth/credentials";
 import { currentAccount } from "@/lib/auth/session";
-import { invitationSchema } from "@/lib/auth/validation.mjs";
+import { invitationSchema } from "@/lib/auth/validation";
 
 export default async function AuthPage({ searchParams }: PageProps<"/signup">) {
   if (await currentAccount()) redirect("/");

@@ -1,6 +1,6 @@
 import { database } from "@/lib/db";
 import { pageWindow, type SearchParams } from "@/lib/pagination";
-import { roleLabels } from "@/lib/auth/validation.mjs";
+import { roleLabels } from "@/lib/auth/validation";
 import { ShieldCheck } from "lucide-react";
 import {
   Badge,

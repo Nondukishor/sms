@@ -1,6 +1,6 @@
 import "dotenv/config";
 import pg from "pg";
-import { hashPassword } from "../src/lib/auth/password.mjs";
+import { hashPassword } from "../src/lib/auth/password.ts";
 import { day, studentCode } from "../src/lib/registry/rules.ts";
 
 const connectionString = process.env.DATABASE_URL;

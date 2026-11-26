@@ -8,7 +8,12 @@ import {
   saveSubmission,
 } from "@/lib/registry/assessments";
 import { assignFee, recordPayment } from "@/lib/registry/fees";
-import { idField, InputError, requireInput } from "@/lib/registry/input";
+import {
+  idField,
+  InputError,
+  isKeyOf,
+  requireInput,
+} from "@/lib/registry/input";
 import { saveGrade, setPublication } from "@/lib/registry/results";
 import { uploadLimit } from "@/lib/registry/rules";
 import { saveStudent } from "@/lib/registry/students";
@@ -52,8 +57,8 @@ export async function POST(
   context: RouteContext<"/api/registry/[action]">,
 ) {
   const { action: key } = await context.params;
-  if (!Object.hasOwn(actions, key)) return new Response(null, { status: 404 });
-  const action = key as keyof typeof actions;
+  const action = key;
+  if (!isKeyOf(actions, action)) return new Response(null, { status: 404 });
   const [section, message] = actions[action];
   // Record ids are returned to JSON callers and become the redirect path.
   const ids = new URLSearchParams();

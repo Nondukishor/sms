@@ -1,11 +1,12 @@
 import { Decimal } from "@prisma/client/runtime/client";
+import type { EnrolmentStatus } from "@/generated/prisma/client";
 
 export const statuses = {
   ENROLLED: "Enrolled",
   DEFERRED: "Deferred",
   WITHDRAWN: "Withdrawn",
   COMPLETED: "Completed",
-} as const;
+} as const satisfies Record<EnrolmentStatus, string>;
 
 export const uploadLimit = 5 * 1024 * 1024;
 export const money = new Intl.NumberFormat("en-BD", {

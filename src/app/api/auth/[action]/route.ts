@@ -12,7 +12,7 @@ import {
   registerStudent,
 } from "@/lib/auth/accounts";
 import { invitationCookie } from "@/lib/auth/invitation";
-import { loginSchema, signupSchema } from "@/lib/auth/validation.mjs";
+import { loginSchema, signupSchema } from "@/lib/auth/validation";
 import {
   createSession,
   currentAccount,

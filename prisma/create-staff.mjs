@@ -1,7 +1,7 @@
 import "dotenv/config";
 import pg from "pg";
-import { hashPassword } from "../src/lib/auth/password.mjs";
-import { emailSchema, newPasswordSchema } from "../src/lib/auth/validation.mjs";
+import { hashPassword } from "../src/lib/auth/password.ts";
+import { emailSchema, newPasswordSchema } from "../src/lib/auth/validation.ts";
 
 const email = emailSchema.safeParse(process.argv[2]).data;
 const role = process.argv[3] ?? "STAFF";

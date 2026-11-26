@@ -23,8 +23,7 @@ export const profileFields = z.object({
     ),
 });
 
-/** @param {File} file */
-export async function prepareProfilePicture(file) {
+export async function prepareProfilePicture(file: File): Promise<Buffer> {
   if (file.size > profilePictureLimit)
     throw new Error("Choose an image of 2 MB or less.");
   try {

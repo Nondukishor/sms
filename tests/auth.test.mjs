@@ -4,13 +4,13 @@ import {
   canApproveRegistryAccounts,
   canManageRegistry,
 } from "../src/lib/auth/access.ts";
-import { hashPassword, verifyPassword } from "../src/lib/auth/password.mjs";
+import { hashPassword, verifyPassword } from "../src/lib/auth/password.ts";
 import { allowAttempt } from "../src/lib/auth/throttle.ts";
 import {
   loginSchema,
   newPasswordSchema,
   signupSchema,
-} from "../src/lib/auth/validation.mjs";
+} from "../src/lib/auth/validation.ts";
 
 test("new passwords enforce minimum length and each character requirement", () => {
   assert.equal(newPasswordSchema.parse("Aa!bcd"), "Aa!bcd");

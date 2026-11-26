@@ -5,7 +5,7 @@ import {
   prepareProfilePicture,
   profileFields,
   profilePictureLimit,
-} from "@/lib/profile.mjs";
+} from "@/lib/profile";
 import { InputError } from "@/lib/registry/input";
 
 const profile = "/profile";

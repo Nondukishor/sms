@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AccountRole } from "@/generated/prisma/client";
 
 export const emailSchema = z
   .string()
@@ -22,7 +23,7 @@ export const roleLabels = {
   STUDENT: "Student",
   STAFF: "Staff",
   ADMIN: "Registry Administrator",
-};
+} as const satisfies Record<AccountRole, string>;
 
 export const invitationSchema = z
   .string()

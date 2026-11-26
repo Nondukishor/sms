@@ -30,6 +30,14 @@ export function field(
   return value;
 }
 
+/** Narrows `key` to an own key of `record`, e.g. a status or action name. */
+export function isKeyOf<T extends object>(
+  record: T,
+  key: PropertyKey,
+): key is keyof T {
+  return Object.hasOwn(record, key);
+}
+
 export function parseId(value: unknown) {
   if (typeof value !== "string" || !/^[1-9]\d{0,9}$/.test(value))
     return undefined;

@@ -2,7 +2,7 @@ import type { AccountRole } from "@/generated/prisma/client";
 import { database } from "@/lib/db";
 import { requireInput } from "@/lib/registry/input";
 import { randomBytes } from "node:crypto";
-import { hashPassword, verifyPassword } from "./password.mjs";
+import { hashPassword, verifyPassword } from "./password";
 import { tokenHash } from "./session";
 
 export async function authenticate(email: string, password: string) {

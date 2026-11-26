@@ -1,6 +1,6 @@
 import { database } from "@/lib/db";
 import { day, statuses, studentCode } from "./rules";
-import { dateField, field, idField, requireInput } from "./input";
+import { dateField, field, idField, isKeyOf, requireInput } from "./input";
 
 export async function saveStudent(form: FormData, id?: number) {
   const fullName = field(form, "fullName", "Full name", 100);
@@ -24,16 +24,13 @@ export async function saveStudent(form: FormData, id?: number) {
         Number(academicYear.slice(5)) === Number(academicYear.slice(0, 4)) + 1),
     "Enter an academic year like 2026 or 2026/2027.",
   );
-  requireInput(
-    Object.hasOwn(statuses, status),
-    "Choose a valid enrolment status.",
-  );
+  requireInput(isKeyOf(statuses, status), "Choose a valid enrolment status.");
   const data = {
     fullName,
     email,
     birthDate,
     academicYear,
-    status: status as keyof typeof statuses,
+    status,
     programmeId,
   };
   const db = database();
