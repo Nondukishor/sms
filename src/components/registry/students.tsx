@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -10,9 +11,10 @@ import {
   UserCheck,
 } from "lucide-react";
 import { database } from "@/lib/db";
+import { LiveFilter } from "./live-filter";
 import { pageWindow, type SearchParams } from "@/lib/pagination";
 import { createdInvitationLink } from "@/lib/auth/invitation";
-import { parseId } from "@/lib/registry/input";
+import { isKeyOf, parseId } from "@/lib/registry/input";
 import { dateLabel, day, statuses } from "@/lib/registry/rules";
 import {
   ActionLink,
@@ -57,10 +59,7 @@ export async function Students({
   query?: SearchParams;
 }) {
   const db = database();
-  const statusFilter =
-    status && Object.hasOwn(statuses, status)
-      ? (status as keyof typeof statuses)
-      : undefined;
+  const statusFilter = status && isKeyOf(statuses, status) ? status : undefined;
   const programmeId = parseId(programme);
   const where = {
     programmeId,
@@ -87,8 +86,10 @@ export async function Students({
 
   if (id && !student) notFound();
   const createdLink = student && (await createdInvitationLink(student.id));
-  const invitationOpen =
-    student?.invitation && student.invitation.expiresAt > new Date();
+  const openInvitation =
+    student?.invitation && student.invitation.expiresAt > new Date()
+      ? student.invitation
+      : undefined;
 
   if (create || student)
     return (
@@ -219,8 +220,8 @@ export async function Students({
                 </Field>
               ) : (
                 <Muted>
-                  {invitationOpen
-                    ? `A sign-up link is open until ${dateLabel(student.invitation!.expiresAt)}. Creating a new one cancels it.`
+                  {openInvitation
+                    ? `A sign-up link is open until ${dateLabel(openInvitation.expiresAt)}. Creating a new one cancels it.`
                     : "No account yet."}{" "}
                   Verify the student’s identity, then give them a sign-up link
                   for {student.email}.
@@ -228,7 +229,7 @@ export async function Students({
               )}
               <input type="hidden" name="studentId" value={student.id} />
               <Submit variant="outline">
-                {createdLink || invitationOpen
+                {createdLink || openInvitation
                   ? "Replace sign-up link"
                   : "Create sign-up link"}
               </Submit>
@@ -257,11 +258,9 @@ export async function Students({
         </ActionLink>
       }
     >
-      <form
-        method="get"
-        action="/students"
-        role="search"
-        className="flex flex-wrap items-center gap-2 px-4 pb-4"
+      <LiveFilter
+        active={Boolean(search || programmeId || statusFilter)}
+        className="px-4 pb-4"
       >
         <div className="relative min-w-56 flex-[2_1_14rem]">
           <Search
@@ -304,13 +303,7 @@ export async function Students({
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        <Submit variant="secondary">Apply filters</Submit>
-        {(search || programmeId || statusFilter) && (
-          <Link href="/students" prefetch={false} className={textLink}>
-            Clear
-          </Link>
-        )}
-      </form>
+      </LiveFilter>
       {students.length ? (
         <Table
           label="Student directory"
@@ -381,18 +374,20 @@ export function StudentIdentity({
 }) {
   return (
     <dl className="grid gap-4 border-t p-4 sm:grid-cols-2 lg:grid-cols-4">
-      {[
-        ["Student ID", student.code],
-        ["Programme", student.programme.name],
-        ["Date of birth", dateLabel(student.birthDate)],
+      {(
         [
-          "Status",
-          <Badge key="status" tone={statusTones[student.status]}>
-            {statuses[student.status]}
-          </Badge>,
-        ],
-      ].map(([label, value]) => (
-        <div key={label as string} className="flex flex-col gap-1">
+          ["Student ID", student.code],
+          ["Programme", student.programme.name],
+          ["Date of birth", dateLabel(student.birthDate)],
+          [
+            "Status",
+            <Badge key="status" tone={statusTones[student.status]}>
+              {statuses[student.status]}
+            </Badge>,
+          ],
+        ] satisfies [string, ReactNode][]
+      ).map(([label, value]) => (
+        <div key={label} className="flex flex-col gap-1">
           <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
           <dd className="text-sm font-medium">{value}</dd>
         </div>
