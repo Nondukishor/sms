@@ -89,6 +89,74 @@ Changing the signing key invalidates active sessions. Restart the app after chan
 - **Submissions.** Students can upload one PDF or DOCX per assessment, up to 5 MB. They can replace it while the assessment is open and before its UTC deadline. At and after the deadline, a first upload is marked late until staff close the assessment. File bytes and metadata are saved in PostgreSQL in one operation. Downloads are served as attachments and checked against the signed-in account.
 - **Results.** Staff can enter grades from 0 to 100 with up to two decimal places. Classifications are Distinction at 70 or above, Merit at 60 or above, Pass at 40 or above, and Fail below 40. Publication applies to the whole student marksheet. Staff withhold it before making changes and republish it when ready.
 
+## How it was built
+
+The project was developed with AI coding agents, using a fixed process so the output stayed reviewable and consistent.
+
+1. **Plan from the requirements.** The assessment brief was turned into a written plan first. The plan named the roles (Staff, Registry Administrator, Student), the four workflows (enrolment, fees, assessments, results), each workflow's data rules, and what was out of scope.
+2. **Split the plan into tasks.** Each workflow was broken into small, separately verifiable tasks: schema and migration, server rules, routes and forms, interface, then tests and documentation. Each task finished with passing checks and a Conventional Commit, so every step can be reviewed and reverted on its own.
+3. **Install skills for the agent.** The agent was given project skills and tools before writing code:
+   - the **shadcn skill** in `.agents/skills/shadcn`, for component, form, and styling conventions
+   - the **design-taste skill**, pinned in `skills-lock.json`, for the visual theme (palette, type pairing, motion)
+   - **MCP servers** for Next.js DevTools and shadcn, configured in `.codex/config.toml`, so the agent works from the installed versions instead of memory
+4. **Write a focused prompt for each task.** Each implementation prompt stated:
+   - the goal and the user-visible result
+   - the files or layer that own the change
+   - the rules to follow
+   - what must not change
+   - the commands that prove the task is done (`npm run check`, `npm test`, `npm run build`)
+5. **Set development rules for the AI.** [`AGENTS.md`](AGENTS.md) is read by the agent on every task and keeps it within clean code principles:
+   - organise code by workflow and keep React components to rendering and interaction
+   - validate input on the server, enforce uniqueness and relationships in PostgreSQL, and use transactions when several records must agree
+   - keep deadline, payment, and publication rules in the workflow that owns them, and reuse a rule instead of copying it
+   - apply SOLID where it clarifies ownership: one responsibility per module, and interfaces only at real boundaries
+   - read the bundled Next.js 16 docs before writing code, since the APIs differ from older versions
+   - run format, lint, type checks, and the build before handoff, and use Conventional Commits
+6. **Enforce the rules automatically.** Husky runs ESLint and Prettier on staged files (lint-staged) before each commit, and Commitlint rejects messages that are not Conventional Commits. `npm run check` and the unit tests run before every handoff.
+
+## Architecture
+
+A single Next.js 16 App Router application backed by PostgreSQL. Pages are server-rendered React Server Components, and every change is a plain HTML form post. Core workflows therefore work without client-side JavaScript, and all validation runs on the server.
+
+```mermaid
+flowchart LR
+  Browser -- "GET page" --> Pages["App Router pages<br/>src/app/(workspace)"]
+  Browser -- "POST form" --> Routes["Route handlers<br/>src/app/api"]
+  Pages --> Components["Screen components<br/>src/components"]
+  Components --> Prisma
+  Pages --> Access["Access checks<br/>src/lib/auth"]
+  Routes --> Access
+  Routes --> Domain["Workflow modules<br/>src/lib/registry"]
+  Domain --> Rules["Pure rules<br/>rules.ts, input.ts"]
+  Domain --> Prisma["Prisma 7 client"]
+  Prisma --> DB[(PostgreSQL)]
+  Routes -- "303 redirect + message" --> Browser
+```
+
+### Layers
+
+| Layer                | Location                                                          | Responsibility                                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages and layout     | `src/app/(workspace)`, `src/app/login`, `src/app/signup`          | One route per section; the shared layout holds the navigation. Each page checks the signed-in role before loading data.                             |
+| Route handlers       | `src/app/api/registry`, `auth`, `profile`, `submissions`          | Accept form posts, check origin, size limit, and role, call the owning workflow, and redirect with a success or error message.                      |
+| Workflow modules     | `src/lib/registry` (`students`, `fees`, `assessments`, `results`) | Own each workflow's writes. Multi-record changes run in transactions that lock the affected row (`SELECT … FOR UPDATE`).                            |
+| Pure rules and input | `src/lib/registry/rules.ts`, `input.ts`, `src/lib/pagination.ts`  | Classifications, fee balances, deadlines, ID parsing, and page windows. No database access, so they are unit-tested directly.                       |
+| Auth                 | `src/lib/auth`                                                    | scrypt password hashing, signed session JWTs in an HttpOnly cookie backed by a revocable database session, role checks, and student sign-up links.  |
+| Screen components    | `src/components/registry`, `auth`, `profile`, `workspace`         | Render each workflow's lists and forms. Server components fetch their own data. Client components only for interaction (navigation, pager, submit). |
+| Design system        | `src/components/ui`, `src/app/globals.css`                        | shadcn/ui components on theme tokens. Shared wrappers in `src/components/registry/ui.tsx` keep tables, badges, and forms consistent.                |
+| Data                 | `prisma/schema.prisma`, `prisma/migrations`                       | The schema and its migrations, with constraints that enforce the data rules in PostgreSQL.                                                          |
+
+### Data model
+
+`Programme`, `Student`, `Fee`, `Payment`, `Assessment`, `Submission`, `Grade`, `Account`, `Session`, and `StudentInvitation`, with enums `EnrolmentStatus` and `AccountRole`. Uniqueness (emails, payment references per student, one submission per student and assessment) and relationships are enforced by database constraints, not only by application checks.
+
+### Request flow for a write
+
+1. A form posts to `/api/registry/<action>`.
+2. The handler checks the origin and the size limit, reads the form, and confirms the account's role.
+3. The workflow module validates each field on the server and applies the change in a transaction.
+4. The handler answers with a `303` redirect to the record's page, for example `/fees/1?message=Payment%20recorded.`, which shows the result under the page heading.
+
 ## Interface and usability additions
 
 These go beyond the core requirements so reviewers can see and use each workflow more easily.
