@@ -50,12 +50,12 @@ export function Credentials({
   return (
     <main className="grid min-h-dvh place-items-center bg-background bg-[radial-gradient(ellipse_at_top,var(--accent),transparent_60%)] p-4">
       <div className="flex w-full max-w-md flex-col items-center gap-6">
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-lg bg-sidebar text-sidebar-primary">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <span className="grid size-12 place-items-center rounded-xl bg-sidebar text-sidebar-primary shadow-sm [&_svg]:size-6">
             <GraduationCap aria-hidden="true" />
           </span>
-          <span className="flex flex-col leading-tight">
-            <span className="font-semibold tracking-tight">SMS</span>
+          <span className="flex flex-col items-center gap-0.5 leading-tight">
+            <span className="text-lg font-semibold tracking-tight">SMS</span>
             <span className="text-xs text-muted-foreground">
               Student Management System
             </span>
